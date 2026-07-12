@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   CloudSun, Search, MapPin, Navigation, Droplets, Wind, Eye,
   Gauge, Sunrise, Sunset, Moon, Sun, Languages, Thermometer,
-  Cloud, CloudRain, CloudLightning, Snowflake, CloudFog, X, LoaderCircle
+  Cloud, CloudRain, CloudLightning, Snowflake, CloudFog, X, LoaderCircle,
+  Star, Clock3, Sparkles, Umbrella, Shirt, Footprints, Car
 } from 'lucide-react';
 
 const copy = {
@@ -14,7 +15,8 @@ const copy = {
     loading: 'نبحث في السماء…', notFound: 'لم نجد هذه المدينة', retry: 'تحقق من الاسم وحاول مرة أخرى.',
     locationError: 'تعذّر الوصول إلى موقعك. اسمح بالوصول للموقع ثم حاول مجددًا.',
     searchHint: 'اكتب اسم مدينة بالعربية أو الإنجليزية', updated: 'آخر تحديث',
-    kmh: 'كم/س', km: 'كم', hpa: 'هكتوباسكال', celsius: 'مئوية', fahrenheit: 'فهرنهايت'
+    kmh: 'كم/س', km: 'كم', hpa: 'هكتوباسكال', celsius: 'مئوية', fahrenheit: 'فهرنهايت',
+    hourly: 'الساعات القادمة', insight: 'نصيحة نيمبوس', favorites: 'مدني', addFavorite: 'إضافة للمفضلة', removeFavorite: 'إزالة من المفضلة'
   },
   en: {
     app: 'Nimbus', subtitle: 'Weather around the world', search: 'Search for a city…',
@@ -24,7 +26,8 @@ const copy = {
     loading: 'Reading the skies…', notFound: 'We couldn’t find that city', retry: 'Check the spelling and try again.',
     locationError: 'We could not access your location. Allow location access and try again.',
     searchHint: 'Enter a city name in Arabic or English', updated: 'Last updated',
-    kmh: 'km/h', km: 'km', hpa: 'hPa', celsius: 'Celsius', fahrenheit: 'Fahrenheit'
+    kmh: 'km/h', km: 'km', hpa: 'hPa', celsius: 'Celsius', fahrenheit: 'Fahrenheit',
+    hourly: 'Next hours', insight: 'Nimbus insight', favorites: 'My cities', addFavorite: 'Add to favorites', removeFavorite: 'Remove from favorites'
   }
 };
 
@@ -54,6 +57,7 @@ export default function App() {
   const [place, setPlace] = useState(null);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
+  const [favorites, setFavorites] = useState(() => JSON.parse(localStorage.getItem('weather-favorites') || '[]'));
   const t = copy[lang];
   const locale = lang === 'ar' ? 'ar-SA' : 'en-US';
 
@@ -64,12 +68,13 @@ export default function App() {
   }, [lang]);
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; localStorage.setItem('weather-theme', dark ? 'dark' : 'light'); }, [dark]);
   useEffect(() => { localStorage.setItem('weather-unit', unit); }, [unit]);
+  useEffect(() => { localStorage.setItem('weather-favorites', JSON.stringify(favorites)); }, [favorites]);
 
   async function fetchWeather(latitude, longitude, location) {
     setStatus('loading'); setError('');
     try {
       const tempUnit = unit === 'f' ? '&temperature_unit=fahrenheit&wind_speed_unit=mph' : '';
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,surface_pressure,wind_speed_10m,visibility&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto${tempUnit}`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,surface_pressure,wind_speed_10m,visibility&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=24&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&timezone=auto${tempUnit}`;
       const res = await fetch(url);
       if (!res.ok) throw new Error();
       const data = await res.json();
@@ -113,6 +118,14 @@ export default function App() {
   })) || [], [weather]);
 
   const tempSymbol = unit === 'f' ? '°F' : '°';
+  const favoriteKey = place ? `${place.name}|${place.country}` : '';
+  const isFavorite = favorites.some(f => f.key === favoriteKey);
+  const toggleFavorite = () => {
+    if (!place || !weather) return;
+    if (isFavorite) setFavorites(favorites.filter(f => f.key !== favoriteKey));
+    else setFavorites([...favorites, { key:favoriteKey, name:place.name, country:place.country, latitude:weather.latitude, longitude:weather.longitude }]);
+  };
+  const insight = getInsight(weather, lang, unit);
   return (
     <div className="app-shell">
       <div className="orb orb-one"/><div className="orb orb-two"/>
@@ -135,13 +148,18 @@ export default function App() {
           <button className="location-btn" onClick={useLocation}><Navigation/> {t.locate}</button>
         </section>
 
+        {favorites.length > 0 && <section className="favorites-strip">
+          <span className="favorites-label"><Star/> {t.favorites}</span>
+          <div className="favorite-list">{favorites.map(f => <button key={f.key} onClick={() => fetchWeather(f.latitude, f.longitude, f)}>{f.name}<small>{f.country}</small></button>)}</div>
+        </section>}
+
         {status === 'loading' && <div className="state-card"><LoaderCircle className="spinner"/><h2>{t.loading}</h2></div>}
         {status === 'error' && <div className="state-card error"><CloudRain/><h2>{error === 'notFound' ? t.notFound : error === 'location' ? t.locationError : (lang === 'ar' ? 'حدث خطأ في الاتصال' : 'Connection error')}</h2><p>{error === 'notFound' ? t.retry : ''}</p></div>}
 
         {status === 'ready' && weather && <>
           <section className="hero-card">
             <div className="hero-main">
-              <div className="place"><MapPin/><div><h1>{place?.name}</h1><p>{[place?.admin, place?.country].filter(Boolean).join('، ')}</p></div></div>
+              <div className="place-row"><div className="place"><MapPin/><div><h1>{place?.name}</h1><p>{[place?.admin, place?.country].filter(Boolean).join('، ')}</p></div></div><button className={`favorite-toggle ${isFavorite ? 'saved' : ''}`} onClick={toggleFavorite} title={isFavorite ? t.removeFavorite : t.addFavorite}><Star/></button></div>
               <div className="current">
                 <div className="big-icon"><WeatherIcon code={weather.current.weather_code} size={105}/></div>
                 <div><div className="temperature">{Math.round(weather.current.temperature_2m)}<span>{tempSymbol}</span></div><h2>{weatherText[lang][weather.current.weather_code] || ''}</h2><p>{t.feels} {Math.round(weather.current.apparent_temperature)}{tempSymbol}</p></div>
@@ -155,6 +173,24 @@ export default function App() {
               <Metric icon={<Gauge/>} label={t.pressure} value={`${Math.round(weather.current.surface_pressure)} ${t.hpa}`}/>
               <Metric icon={<Sunrise/>} label={t.sunrise} value={fmtTime(days[0].sunrise, locale)}/>
               <Metric icon={<Sunset/>} label={t.sunset} value={fmtTime(days[0].sunset, locale)}/>
+            </div>
+          </section>
+
+          <section className="insight-card">
+            <div className="insight-icon"><Sparkles/></div>
+            <div className="insight-copy"><span>{t.insight}</span><h2>{insight.title}</h2><p>{insight.body}</p></div>
+            <div className="insight-actions">{insight.icons.map((Icon, i) => <span key={i}><Icon/></span>)}</div>
+          </section>
+
+          <section className="hourly-section">
+            <div className="section-title"><div><span>{lang === 'ar' ? 'خطط ليومك بثقة' : 'Plan your day with confidence'}</span><h2>{t.hourly}</h2></div><Clock3/></div>
+            <div className="hourly-track">
+              {weather.hourly.time.slice(0, 16).map((time, i) => <article className={`hour-card ${i === 0 ? 'now' : ''}`} key={time}>
+                <strong>{i === 0 ? (lang === 'ar' ? 'الآن' : 'Now') : fmtTime(time, locale)}</strong>
+                <WeatherIcon code={weather.hourly.weather_code[i]} size={28}/>
+                <b>{Math.round(weather.hourly.temperature_2m[i])}{tempSymbol}</b>
+                <small><Droplets/> {weather.hourly.precipitation_probability[i]}%</small>
+              </article>)}
             </div>
           </section>
 
@@ -178,4 +214,26 @@ export default function App() {
 
 function Metric({ icon, label, value }) {
   return <div className="metric"><span>{icon}</span><div><small>{label}</small><strong>{value}</strong></div></div>;
+}
+
+function getInsight(weather, lang, unit) {
+  if (!weather) return { title:'', body:'', icons:[] };
+  const c = weather.current;
+  const rain = Math.max(...(weather.hourly?.precipitation_probability?.slice(0, 8) || [0]));
+  const tempC = unit === 'f' ? (c.temperature_2m - 32) * 5 / 9 : c.temperature_2m;
+  if (rain >= 60) return lang === 'ar'
+    ? { title:'خذ مظلة معك', body:`احتمال المطر يصل إلى ${rain}% خلال الساعات القادمة. خطط لخروجك مع مظلة.`, icons:[Umbrella, Car] }
+    : { title:'Take an umbrella', body:`Rain chance reaches ${rain}% in the next few hours. Plan your trip with an umbrella.`, icons:[Umbrella, Car] };
+  if (c.wind_speed_10m >= 35) return lang === 'ar'
+    ? { title:'رياح قوية اليوم', body:'انتبه أثناء القيادة وتجنب ترك الأشياء الخفيفة في الخارج.', icons:[Wind, Car] }
+    : { title:'Strong winds today', body:'Take extra care while driving and secure loose outdoor items.', icons:[Wind, Car] };
+  if (tempC >= 36) return lang === 'ar'
+    ? { title:'أجّل نشاطك إلى المساء', body:'الحرارة مرتفعة الآن. اشرب الماء واختر وقتًا أبرد للمشي.', icons:[Droplets, Footprints] }
+    : { title:'Move activities to the evening', body:'It is hot now. Stay hydrated and choose a cooler time for walking.', icons:[Droplets, Footprints] };
+  if (tempC <= 14) return lang === 'ar'
+    ? { title:'الجو بارد نسبيًا', body:'ستشعر ببرودة أكبر في الخارج، وستكون السترة خيارًا مناسبًا.', icons:[Shirt] }
+    : { title:'It feels chilly', body:'It may feel cooler outdoors, so a jacket would be a good choice.', icons:[Shirt] };
+  return lang === 'ar'
+    ? { title:'وقت مناسب للخروج', body:'الطقس مستقر خلال الساعات القادمة؛ استمتع بنشاطك الخارجي.', icons:[Footprints, Sun] }
+    : { title:'A good time to go out', body:'Conditions look stable over the next few hours. Enjoy your time outside.', icons:[Footprints, Sun] };
 }
