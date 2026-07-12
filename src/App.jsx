@@ -8,7 +8,7 @@ import {
 
 const copy = {
   ar: {
-    app: 'نيمبوس', subtitle: 'الطقس حول العالم', search: 'ابحث عن مدينة…',
+    app: 'Nimbus', subtitle: 'الطقس حول العالم', search: 'ابحث عن مدينة…',
     locate: 'موقعي الحالي', feels: 'المحسوسة', humidity: 'الرطوبة', wind: 'الرياح',
     visibility: 'مدى الرؤية', pressure: 'الضغط', sunrise: 'الشروق', sunset: 'الغروب',
     forecast: 'توقعات 7 أيام', today: 'اليوم', high: 'العظمى', low: 'الصغرى',
@@ -16,7 +16,7 @@ const copy = {
     locationError: 'تعذّر الوصول إلى موقعك. اسمح بالوصول للموقع ثم حاول مجددًا.',
     searchHint: 'اكتب اسم مدينة بالعربية أو الإنجليزية', updated: 'آخر تحديث',
     kmh: 'كم/س', km: 'كم', hpa: 'هكتوباسكال', celsius: 'مئوية', fahrenheit: 'فهرنهايت',
-    hourly: 'الساعات القادمة', insight: 'نصيحة نيمبوس', favorites: 'مدني', addFavorite: 'إضافة للمفضلة', removeFavorite: 'إزالة من المفضلة'
+    hourly: 'الساعات القادمة', insight: 'نصيحة Nimbus', favorites: 'مدني', addFavorite: 'إضافة للمفضلة', removeFavorite: 'إزالة من المفضلة'
   },
   en: {
     app: 'Nimbus', subtitle: 'Weather around the world', search: 'Search for a city…',
